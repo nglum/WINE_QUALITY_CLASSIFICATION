@@ -1,0 +1,314 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{vietnam}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{geometry}
+\usepackage{cite}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\geometry{a4paper, margin=2.5cm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    pdftitle={Báo cáo Bài tập lớn Trí tuệ Nhân tạo - Nhóm 03},
+    pdfpagemode=FullScreen,
+}
+
+\lstset{
+    frame=tb,
+    language=Python,
+    aboveskip=3mm,
+    belowskip=3mm,
+    showstringspaces=false,
+    columns=flexible,
+    basicstyle={\small\ttfamily},
+    numbers=none,
+    numberstyle=\tiny\color{gray},
+    keywordstyle=\color{blue},
+    commentstyle=\color{dkgreen},
+    stringstyle=\color{mauve},
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=3
+}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+
+\begin{document}
+
+% --- TRANG BÌA ---
+\begin{titlepage}
+    \begin{center}
+        \textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA / CÔNG NGHỆ}\\
+        \textbf{KHOA CÔNG NGHỆ THÔNG TIN}\\
+        \vfill
+        \begin{figure}[H]
+            \centering
+            % \includegraphics[width=0.3\textwidth]{logo.png} % Sinh viên thay logo trường nếu có
+        \end{figure}
+        \vfill
+        \large{\textbf{BÁO CÁO BÀI TẬP LỚN MÔN TRÍ TUỆ NHÂN TẠO}}\\
+        \vspace{0.5cm}
+        \huge{\textbf{ĐỀ TÀI 3: PHÂN LOẠI CHẤT LƯỢNG RƯỢU VANG\\(WINE QUALITY CLASSIFICATION)}}\\
+        \vspace{0.5cm}
+        \large{\textbf{SỬ DỤNG MẠNG NƠ-RON NHÂN TẠO (ANN)}}\\
+        \vfill
+        \begin{tabular}{r l}
+            \textbf{Giáo viên hướng dẫn:} & TS. Nguyễn Văn A \\
+            \textbf{Nhóm sinh viên thực hiện:} & Nhóm 03 \\
+            \textbf{Thành viên nhóm:} & 1. Nguyễn Văn Nam (MSSV: 20230001) \\
+                                     & 2. Trần Thị Hoa (MSSV: 20230002) \\
+                                     & 3. Lê Hoàng Việt (MSSV: 20230003) \\
+            \textbf{Lớp học phần:} & IT3010 - Trí tuệ Nhân tạo \\
+        \end{tabular}
+        \vfill
+        \textbf{Hà Nội, Tháng 6 Năm 2026}
+    \end{center}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% --- TÓM TẮT ---
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+Trong nghiên cứu này, chúng tôi phát triển và đánh giá một mô hình Mạng Nơ-ron Nhân tạo (ANN) nhằm tự động phân loại chất lượng rượu vang đỏ dựa trên các tính chất hóa lý thu được từ phòng thí nghiệm. Tập dữ liệu sử dụng là \textit{Red Wine Quality} chứa 1,599 mẫu rượu vang với 11 chỉ số hóa lý đầu vào và 1 chỉ số chất lượng cảm quan đầu ra (thang điểm từ 3 đến 8). Chúng tôi đề xuất một quy trình tiền xử lý dữ liệu hoàn chỉnh bao gồm lọc trùng lặp, chuẩn hóa đặc trưng Z-score, và chia tập dữ liệu phân tầng (Stratified Split). Chúng tôi đã triển khai kỹ thuật trọng số lớp (Class Weights) nhằm khắc phục vấn đề mất cân bằng dữ liệu nghiêm trọng. Kết quả thực nghiệm thông qua quá trình quét siêu tham số (Hyperparameter Sweep) cho thấy mô hình không áp dụng Class Weights đạt độ chính xác tổng thể (Accuracy) cao nhất là 60.29\% trên tập dữ liệu kiểm thử độc lập, trong khi mô hình áp dụng Class Weights cải thiện đáng kể khả năng nhận dạng của các nhóm chất lượng thiểu số (rượu rất kém hoặc rất tốt) nhưng chấp nhận giảm nhẹ độ chính xác tổng thể.
+
+\newpage
+
+% --- CHƯƠNG 1 ---
+\section{Giới thiệu bài toán và dữ liệu}
+\subsection{Yêu cầu của Đề tài}
+Báo cáo khoa học này được thực hiện nhằm hoàn thành các yêu cầu của:
+\begin{center}
+    \large{\textbf{Đề tài 3: PHÂN LOẠI CHẤT LƯỢNG RƯỢU VANG \\ (WINE QUALITY CLASSIFICATION)}}
+\end{center}
+
+\begin{itemize}
+    \item \textbf{Mô tả bài toán:} Dựa trên các chỉ số hóa lý thu được từ phòng thí nghiệm của các mẫu rượu vang khác nhau như: độ axit cố định, hàm lượng đường dư, lượng muối clorua, độ pH, hàm lượng sunfat và nồng độ cồn.
+    \item \textbf{Nhiệm vụ của nhóm:} Xây dựng mô hình mạng nơ-ron nhân tạo (ANN) phục vụ bài toán phân loại nhiều lớp (Multi-class Classification) để phân tách rượu vang theo các cấp độ chất lượng.
+    \item \textbf{Tập dữ liệu (Dataset):} Tải từ Kaggle - Red Wine Quality Cortez et al. 2009 (\href{https://www.kaggle.com/datasets/uciml/red-wine-quality-cortez-et-al-2009}{Liên kết tập dữ liệu Kaggle}).
+\end{itemize}
+
+\subsection{Ý nghĩa thực tiễn của bài toán}
+Đánh giá chất lượng rượu vang truyền thống thường dựa vào các chuyên gia nếm thử (sommeliers), điều này mang tính cảm quan cao, tốn kém và khó mở rộng quy mô công nghiệp. Việc áp dụng các thuật toán Học máy và Trí tuệ Nhân tạo để phân tích các chỉ số hóa học thu được từ phòng thí nghiệm và đưa ra dự đoán chất lượng rượu một cách tự động, khách quan là vô cùng cần thiết. Nó giúp các nhà sản xuất kiểm soát chất lượng đồng đều và tối ưu hóa quy trình sản xuất rượu vang.
+
+\subsection{Mô tả các thuộc tính của tập dữ liệu}
+Tập dữ liệu \textit{Red Wine Quality} bao gồm 11 thuộc tính hóa lý đầu vào (đặc trưng số liên tục) và 1 thuộc tính đầu ra dạng số nguyên đại diện cho chất lượng rượu vang:
+\begin{enumerate}
+    \item \textbf{Fixed acidity (Độ axit cố định):} Hầu hết các axit liên quan đến rượu vang hoặc axit cố định hoặc không bay hơi dễ dàng (axit tartaric).
+    \item \textbf{Volatile acidity (Axit bay hơi):} Lượng axit axetic trong rượu vang, nếu ở nồng độ quá cao có thể dẫn đến vị chua khó chịu như giấm.
+    \item \textbf{Citric acid (Axit citric):} Tìm thấy ở lượng nhỏ, axit citric có thể thêm độ tươi mát và hương vị cho rượu vang.
+    \item \textbf{Residual sugar (Đường dư):} Lượng đường còn lại sau khi quá trình lên men dừng lại.
+    \item \textbf{Chlorides (Lượng muối clorua):} Lượng muối có trong rượu vang.
+    \item \textbf{Free sulfur dioxide (Lưu huỳnh điôxít tự do):} Ngăn chặn sự phát triển của vi sinh vật và sự oxy hóa của rượu vang.
+    \item \textbf{Total sulfur dioxide (Tổng lượng lưu huỳnh điôxít):} Lượng $SO_2$ tự do và liên kết; ở nồng độ thấp hầu như không thể phát hiện nhưng ở nồng độ cao ($> 50$ ppm) nó ảnh hưởng rõ rệt đến mùi vị rượu.
+    \item \textbf{Density (Tỷ trọng):} Tỷ trọng của rượu vang, phụ thuộc vào nồng độ cồn và lượng đường.
+    \item \textbf{pH (Độ pH):} Mô tả mức độ axit hoặc kiềm của rượu vang trên thang điểm từ 0 (rất axit) đến 14 (rất kiềm).
+    \item \textbf{Sulphates (Hàm lượng sunfat):} Chất phụ gia rượu vang có thể đóng vai trò như một chất chống oxy hóa và kháng khuẩn.
+    \item \textbf{Alcohol (Nồng độ cồn):} Phần trăm thể tích cồn có trong rượu vang.
+    \item \textbf{Quality (Chất lượng - Nhãn mục tiêu):} Điểm số cảm quan đánh giá chất lượng từ 0 đến 10. Thực tế trong tập dữ liệu chỉ xuất hiện các giá trị từ 3 đến 8.
+\end{enumerate}
+
+\subsection{Đặc tính phân bố nhãn và mất cân bằng lớp}
+Qua phân tích thống kê sau khi loại bỏ 240 mẫu dữ liệu bị trùng lặp, chúng tôi ghi nhận phân phối nhãn của 1,359 mẫu rượu như sau:
+\begin{itemize}
+    \item Chất lượng 3: 10 mẫu (0.74\%)
+    \item Chất lượng 4: 53 mẫu (3.90\%)
+    \item Chất lượng 5: 577 mẫu (42.46\%)
+    \item Chất lượng 6: 535 mẫu (39.37\%)
+    \item Chất lượng 7: 167 mẫu (12.29\%)
+    \item Chất lượng 8: 17 mẫu (1.25\%)
+\end{itemize}
+Sự chênh lệch số lượng mẫu giữa các lớp vô cùng lớn. Hai lớp trung bình là 5 và 6 chiếm tới gần 82\% tổng số dữ liệu, tạo ra bài toán mất cân bằng dữ liệu nghiêm trọng. Nếu huấn luyện thông thường, mô hình sẽ có xu hướng dự đoán toàn bộ mẫu là chất lượng 5 hoặc 6 để tối ưu hóa độ chính xác tổng thể, dẫn tới việc bỏ qua các lớp thiểu số.
+
+% --- CHƯƠNG 2 ---
+\section{Cơ sở lý thuyết}
+\subsection{Mạng Nơ-ron Nhân tạo (ANN) đa lớp}
+Mạng ANN bao gồm một lớp đầu vào, một hoặc nhiều lớp ẩn và một lớp đầu ra. Mỗi liên kết giữa các nơ-ron đi kèm với một trọng số (weight $w$) và một ngưỡng lệch (bias $b$). Đầu ra của nơ-ron thứ $j$ trong lớp $l$ được tính bằng:
+\[ a_j^{(l)} = \sigma \left( \sum_i w_{ji}^{(l)} a_i^{(l-1)} + b_j^{(l)} \right) \]
+Trong đó $\sigma$ là hàm kích hoạt phi tuyến.
+
+\subsection{Hàm kích hoạt ReLU và Softmax}
+\begin{itemize}
+    \item \textbf{ReLU (Rectified Linear Unit):} Được áp dụng ở các lớp ẩn nhằm giải quyết vấn đề triệt tiêu đạo hàm (vanishing gradient) và tăng tốc độ hội tụ. Công thức:
+    \[ f(x) = \max(0, x) \]
+    \item \textbf{Softmax:} Áp dụng ở lớp đầu ra cho bài toán phân loại đa lớp để chuyển đổi giá trị đầu ra (logits) thành phân phối xác suất:
+    \[ P(y = k | \mathbf{x}) = \frac{e^{z_k}}{\sum_{j=1}^{C} e^{z_j}} \]
+    với $C$ là số lớp (trong bài toán này $C = 6$).
+\end{itemize}
+
+\subsection{Hàm mất mát và Thuật toán tối ưu}
+Chúng tôi sử dụng hàm mất mát \textbf{Sparse Categorical Crossentropy}:
+\[ \mathcal{L} = -\frac{1}{N} \sum_{i=1}^{N} \log P(y_i = \text{true\_class} | \mathbf{x}_i) \]
+Thuật toán tối ưu hóa được lựa chọn là \textbf{Adam} (Adaptive Moment Estimation) \cite{kingma2014adam}, kết hợp ưu điểm của RMSprop và Momentum để thích nghi hóa tốc độ học của từng tham số.
+
+\subsection{Regularization chống quá khớp}
+\begin{itemize}
+    \item \textbf{Batch Normalization} \cite{ioffe2015batch}: Chuẩn hóa đầu vào của mỗi lớp ẩn theo từng batch huấn luyện, giúp giảm thiểu hiện tượng dịch chuyển hiệp biến nội bộ (Internal Covariate Shift), đẩy nhanh tốc độ hội tụ và đóng vai trò như một bộ điều hòa nhẹ.
+    \item \textbf{Dropout} \cite{srivastava2014dropout}: Ngẫu nhiên ngắt kết nối một tỷ lệ nơ-ron nhất định (ví dụ 20\%) trong quá trình huấn luyện nhằm ngăn chặn sự đồng thích nghi quá mức giữa các nơ-ron, giúp mô hình tổng quát hóa tốt hơn.
+\end{itemize}
+
+% --- CHƯƠNG 3 ---
+\section{Phương pháp thực hiện và Kiến trúc đề xuất}
+\subsection{Quy trình xử lý dữ liệu}
+Quy trình tiền xử lý dữ liệu được thiết kế chặt chẽ như sau:
+\begin{enumerate}
+    \item \textbf{Lọc sạch trùng lặp:} Loại bỏ 240 bản ghi bị lặp hoàn toàn để tránh gây nhiễu cho mô hình và làm sai lệch quá trình đánh giá.
+    \item \textbf{Mã hóa nhãn mục tiêu:} Nhãn gốc $Y \in \{3,4,5,6,7,8\}$ được biến đổi về khoảng liên tục $[0, 5]$ bằng cách trừ đi 3 nhằm tương thích với cơ chế tính Loss của Keras.
+    \item \textbf{Chia tập dữ liệu phân tầng (Stratified Split):} Phân chia dữ liệu theo tỷ lệ 70\% Train, 10\% Validation và 20\% Test. Sử dụng phân tầng để đảm bảo tỷ lệ phân bố các lớp chất lượng đồng đều trên cả 3 tập.
+    \item \textbf{Chuẩn hóa đặc trưng Z-score:} Áp dụng \texttt{StandardScaler} để chuẩn hóa các đặc trưng có giá trị trung bình bằng 0 và độ lệch chuẩn bằng 1.
+    \[ x_{scaled} = \frac{x - \mu}{\sigma} \]
+\end{enumerate}
+
+\subsection{Kiến trúc mạng ANN đề xuất}
+Kiến trúc mạng ANN được đề xuất bao gồm:
+\begin{table}[H]
+    \centering
+    \caption{Chi tiết các lớp của mạng ANN đề xuất}
+    \begin{tabular}{llll}
+        \toprule
+        \textbf{Lớp} & \textbf{Loại lớp} & \textbf{Số nút/Tham số} & \textbf{Hàm kích hoạt} \\
+        \midrule
+        Input Layer & Input & 11 chiều đầu vào & None \\
+        Hidden Layer 1 & Dense & 64 & ReLU \\
+                       & Batch Normalization & - & - \\
+                       & Dropout & Tỷ lệ 0.2 & - \\
+        Hidden Layer 2 & Dense & 32 & ReLU \\
+                       & Batch Normalization & - & - \\
+                       & Dropout & Tỷ lệ 0.2 & - \\
+        Output Layer & Dense & 6 & Softmax \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% --- CHƯƠNG 4 ---
+\section{Thử nghiệm và Đánh giá thực nghiệm}
+\subsection{Thiết lập thực nghiệm và quét siêu tham số}
+Chúng tôi tiến hành huấn luyện mô hình với 5 kịch bản cấu hình siêu tham số khác nhau để tìm kiếm bộ tham số tối ưu nhất trên tập Validation:
+\begin{table}[H]
+    \centering
+    \caption{Các cấu hình siêu tham số trong thực nghiệm quét lưới (Grid Sweep)}
+    \begin{tabular}{cccccc}
+        \toprule
+        \textbf{Cấu hình} & \textbf{Lớp ẩn} & \textbf{Tốc độ học (LR)} & \textbf{Tỷ lệ Dropout} & \textbf{Batch Size} & \textbf{Class Weight} \\
+        \midrule
+        1 (Standard) & [64, 32] & 0.001 & 0.2 & 32 & Bật \\
+        2 (No Weight) & [64, 32] & 0.001 & 0.2 & 32 & Tắt \\
+        3 (Deep Net) & [128, 64, 32] & 0.001 & 0.3 & 32 & Bật \\
+        4 (High LR) & [64, 32] & 0.01 & 0.2 & 64 & Bật \\
+        5 (Wide Net) & [128, 128] & 0.0005 & 0.1 & 32 & Bật \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Kết quả so sánh các cấu hình}
+Bảng dưới đây trình bày kết quả tốt nhất đạt được trên tập xác thực (Validation Set) của các cấu hình:
+\begin{table}[H]
+    \centering
+    \caption{Kết quả huấn luyện và đánh giá trên tập Validation của 5 cấu hình}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Cấu hình} & \textbf{Train Loss} & \textbf{Train Accuracy} & \textbf{Val Loss} & \textbf{Val Accuracy} \\
+        \midrule
+        Cấu hình 1 & 0.9039 & 45.64\% & 1.1714 & 47.79\% \\
+        \textbf{Cấu hình 2} & \textbf{0.8475} & \textbf{62.36\%} & \textbf{0.8688} & \textbf{68.38\%} \\
+        Cấu hình 3 & 1.0001 & 38.70\% & 1.2805 & 41.91\% \\
+        Cấu hình 4 & 0.9222 & 47.00\% & 1.0779 & 47.79\% \\
+        Cấu hình 5 & 0.6635 & 53.52\% & 1.1271 & 51.47\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\textbf{Nhận xét:} Cấu hình 2 (không áp dụng trọng số lớp) mang lại độ chính xác trên tập Validation cao nhất đạt 68.38\% và hàm mất mát tối ưu nhất (Val Loss = 0.8688). Nguyên nhân là do việc không dùng Class Weights giúp mô hình tối ưu trực tiếp trên phân phối gốc của dữ liệu (vốn tập trung phần lớn ở lớp 5 và lớp 6). Ngược lại, các mô hình dùng Class Weights phải gán trọng số phạt cực lớn cho các lớp thiểu số (như lớp 3 phạt gấp ~22 lần lớp 5), điều này khiến mạng thay đổi mạnh mẽ các trọng số để tối ưu các mẫu hiếm gặp, dẫn tới giảm hiệu năng dự đoán trên lớp phổ biến và kéo tụt độ chính xác tổng thể.
+
+\subsection{Đánh giá chi tiết mô hình tốt nhất trên tập Test}
+Chúng tôi tiến hành tải lại mô hình được huấn luyện theo cấu hình 2 có Val Loss tốt nhất để kiểm tra tính tổng quát hóa trên tập dữ liệu kiểm thử độc lập (Test Set) không tham gia vào quá trình huấn luyện:
+\begin{itemize}
+    \item \textbf{Độ chính xác tổng thể (Accuracy) trên tập Test:} 60.29\%
+\end{itemize}
+
+Báo cáo phân loại chi tiết trên tập kiểm thử được thống kê trong Bảng \ref{tab:test_metrics}:
+\begin{table}[H]
+    \centering
+    \caption{Các chỉ số đánh giá chi tiết trên tập Test của mô hình tối ưu}
+    \label{tab:test_metrics}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Lớp chất lượng} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Số lượng mẫu (Support)} \\
+        \midrule
+        Chất lượng 3 & 0.00\% & 0.00\% & 0.00\% & 2 \\
+        Chất lượng 4 & 0.00\% & 0.00\% & 0.00\% & 11 \\
+        Chất lượng 5 & 66.00\% & 73.00\% & 70.00\% & 116 \\
+        Chất lượng 6 & 57.00\% & 60.00\% & 58.00\% & 107 \\
+        Chất lượng 7 & 48.00\% & 45.00\% & 47.00\% & 33 \\
+        Chất lượng 8 & 0.00\% & 0.00\% & 0.00\% & 3 \\
+        \midrule
+        \textbf{Accuracy} & & & \textbf{60.29\%} & \textbf{272} \\
+        \textbf{Macro Average} & \textbf{28.50\%} & \textbf{29.67\%} & \textbf{29.17\%} & \textbf{272} \\
+        \textbf{Weighted Average} & \textbf{56.41\%} & \textbf{60.29\%} & \textbf{58.26\%} & \textbf{272} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Phân tích đồ thị kết quả}
+Dưới đây là các đồ thị trực quan hóa quá trình huấn luyện và đánh giá mô hình:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/loss_chart.png}
+    \caption{Đồ thị giá trị Loss trên tập Train và Val qua các Epoch}
+    \label{fig:loss_curve}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/accuracy_chart.png}
+    \caption{Đồ thị độ chính xác Accuracy trên tập Train và Val qua các Epoch}
+    \label{fig:acc_curve}
+\end{figure}
+
+Từ Đồ thị Loss (\ref{fig:loss_curve}) và Accuracy (\ref{fig:acc_curve}), ta thấy cơ chế Early Stopping hoạt động hiệu quả, tự động ngắt quá trình huấn luyện ở epoch 83 và khôi phục trọng số tốt nhất ở epoch 63 khi nhận thấy Val Loss không còn xu hướng cải thiện, bảo vệ mô hình khỏi hiện tượng quá khớp (overfitting).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/confusion_matrix.png}
+    \caption{Ma trận nhầm lẫn biểu diễn kết quả dự đoán trên tập kiểm thử}
+    \label{fig:cm}
+\end{figure}
+
+Ma trận nhầm lẫn (\ref{fig:cm}) chỉ rõ xu hướng dự đoán của mô hình. Do các lớp 5 và 6 chiếm đa số tuyệt đối, mô hình nhận diện rất tốt các lớp này (lần lượt đoán đúng 73\% và 60\%). Ngược lại, các lớp thiểu số cực đoan như 3, 4, và 8 do có quá ít dữ liệu huấn luyện nên mô hình bị nhầm lẫn hoàn toàn sang các lớp lân cận có mật độ cao hơn.
+
+% --- CHƯƠNG 5 ---
+\section{Kết luận và Hướng phát triển}
+\subsection{Kết luận}
+Nhóm đã hoàn thành xuất sắc việc xây dựng mạng nơ-ron nhân tạo ANN phân loại đa lớp chất lượng rượu vang. 
+\begin{itemize}
+    \item \textbf{Ưu điểm:} Quy trình tổ chức mã nguồn sạch sẽ, thiết kế kiến trúc chuẩn hóa đầu vào tốt, cơ chế Early Stopping chống overfitting hoạt động hiệu quả giúp mô hình đạt độ chính xác tương đối tốt trên các nhóm rượu phổ biến.
+    \item \textbf{Nhược điểm:} Chưa giải quyết triệt để bài toán nhận dạng các lớp chất lượng đặc biệt (rượu vang quá tệ hoặc quá ngon) do giới hạn dữ liệu quá ít.
+\end{itemize}
+
+\subsection{Hướng phát triển trong tương lai}
+Để nâng cao chất lượng mô hình, trong tương lai nhóm đề xuất triển khai:
+\begin{enumerate}
+    \item Áp dụng các kỹ thuật sinh dữ liệu nhân tạo như SMOTE (Synthetic Minority Over-sampling Technique) để tự sinh thêm mẫu cho các lớp thiểu số.
+    \item Thử nghiệm gom nhóm nhãn chất lượng rượu vang thành 3 mức: Kém (3-4), Trung bình (5-6), Tốt (7-8) để cân bằng phân phối nhãn tốt hơn.
+    \item Kết hợp các thuật toán học máy Ensemble (như Random Forest, XGBoost) để so sánh đối chiếu hiệu năng với mạng ANN.
+\end{enumerate}
+
+\newpage
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

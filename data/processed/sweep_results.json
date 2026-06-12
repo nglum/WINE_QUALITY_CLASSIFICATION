@@ -1,0 +1,67 @@
+[
+    {
+        "config_id": "Cấu hình 1 (Standard)",
+        "hidden_units": "[64, 32]",
+        "learning_rate": 0.001,
+        "dropout_rate": 0.2,
+        "batch_size": 32,
+        "use_class_weight": true,
+        "best_epoch": 88,
+        "train_loss": 0.9120464324951172,
+        "train_acc": 0.4426918923854828,
+        "val_loss": 1.2178946733474731,
+        "val_acc": 0.44117647409439087
+    },
+    {
+        "config_id": "Cấu hình 2 (No Class Weights)",
+        "hidden_units": "[64, 32]",
+        "learning_rate": 0.001,
+        "dropout_rate": 0.2,
+        "batch_size": 32,
+        "use_class_weight": false,
+        "best_epoch": 43,
+        "train_loss": 0.940802276134491,
+        "train_acc": 0.6046267151832581,
+        "val_loss": 0.8980339765548706,
+        "val_acc": 0.6323529481887817
+    },
+    {
+        "config_id": "Cấu hình 3 (Deep Network)",
+        "hidden_units": "[128, 64, 32]",
+        "learning_rate": 0.001,
+        "dropout_rate": 0.3,
+        "batch_size": 32,
+        "use_class_weight": true,
+        "best_epoch": 100,
+        "train_loss": 0.825854480266571,
+        "train_acc": 0.43322819471359253,
+        "val_loss": 1.2165495157241821,
+        "val_acc": 0.43382352590560913
+    },
+    {
+        "config_id": "Cấu hình 4 (High Learning Rate)",
+        "hidden_units": "[64, 32]",
+        "learning_rate": 0.01,
+        "dropout_rate": 0.2,
+        "batch_size": 64,
+        "use_class_weight": true,
+        "best_epoch": 35,
+        "train_loss": 0.7762463092803955,
+        "train_acc": 0.490010529756546,
+        "val_loss": 1.0921072959899902,
+        "val_acc": 0.4852941036224365
+    },
+    {
+        "config_id": "Cấu hình 5 (Wide Network)",
+        "hidden_units": "[128, 128]",
+        "learning_rate": 0.0005,
+        "dropout_rate": 0.1,
+        "batch_size": 32,
+        "use_class_weight": true,
+        "best_epoch": 66,
+        "train_loss": 0.6512190699577332,
+        "train_acc": 0.5531020164489746,
+        "val_loss": 1.1107590198516846,
+        "val_acc": 0.5367646813392639
+    }
+]
